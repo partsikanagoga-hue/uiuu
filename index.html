@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ეკო - ნარჩენების მართვა</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            background-position: 0 0, 25px 25px;
+            animation: float 20s linear infinite;
+            z-index: 0;
+        }
+        
+        @keyframes float {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 50px;
+            max-width: 1100px;
+            margin: 0 auto;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.3);
+            position: relative;
+            z-index: 1;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 3em;
+            font-weight: 800;
+            text-shadow: 0 2px 10px rgba(102, 126, 234, 0.2);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 40px;
+            font-size: 1.2em;
+            font-weight: 300;
+        }
+        
+        .button-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 25px;
+            margin: 40px 0;
+        }
+        
+        .stats-button {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            color: white;
+            padding: 18px 40px;
+            border-radius: 50px;
+            font-size: 1.2em;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            border: none;
+            margin: 30px auto;
+            display: block;
+        }
+        
+        .stats-button:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.7);
+        }
+        
+        .waste-button {
+            background: linear-gradient(145deg, #ff6b6b, #ee5a6f);
+            color: white;
+            padding: 30px 20px;
+            border-radius: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(238, 90, 111, 0.4);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            border: none;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .waste-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .waste-button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .waste-button:hover {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 15px 40px rgba(238, 90, 111, 0.6);
+        }
+        
+        .waste-button:active {
+            transform: translateY(-2px) scale(0.98);
+        }
+        
+        .waste-button span {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .waste-button .icon {
+            font-size: 2.5em;
+            display: block;
+            margin-bottom: 10px;
+        }
+        
+        .waste-button:nth-child(1) { 
+            background: linear-gradient(145deg, #ff6b6b, #ee5a6f);
+            box-shadow: 0 8px 25px rgba(238, 90, 111, 0.4);
+        }
+        .waste-button:nth-child(2) { 
+            background: linear-gradient(145deg, #4ecdc4, #44a08d);
+            box-shadow: 0 8px 25px rgba(68, 160, 141, 0.4);
+        }
+        .waste-button:nth-child(3) { 
+            background: linear-gradient(145deg, #f7b731, #f79c1a);
+            box-shadow: 0 8px 25px rgba(247, 156, 26, 0.4);
+        }
+        .waste-button:nth-child(4) { 
+            background: linear-gradient(145deg, #a29bfe, #6c5ce7);
+            box-shadow: 0 8px 25px rgba(108, 92, 231, 0.4);
+        }
+        .waste-button:nth-child(5) { 
+            background: linear-gradient(145deg, #fd79a8, #e84393);
+            box-shadow: 0 8px 25px rgba(232, 67, 147, 0.4);
+        }
+        
+        #details-page {
+            display: none;
+        }
+        
+        #stats-page {
+            display: none;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 40px;
+            border-radius: 25px;
+            margin-top: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .chart-container h2 {
+            color: #2d3748;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        
+        canvas {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .back-button {
+            background: linear-gradient(145deg, #48bb78, #38a169);
+            color: white;
+            padding: 12px 35px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-bottom: 30px;
+            box-shadow: 0 6px 20px rgba(56, 161, 105, 0.4);
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        
+        .back-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(56, 161, 105, 0.6);
+        }
+        
+        .detail-content {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            padding: 40px;
+            border-radius: 25px;
+            margin-top: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            border: 2px solid rgba(102, 126, 234, 0.1);
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        .detail-content h2 {
+            color: #2d3748;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-align: center;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 18px;
+            text-align: left;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        td {
+            padding: 18px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #2d3748;
+        }
+        
+        tr:last-child td {
+            border-bottom: none;
+        }
+        
+        tr:hover {
+            background-color: #f7fafc;
+        }
+        
+        .table-label {
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .footer-text {
+            text-align: center;
+            margin-top: 40px;
+            color: #4a5568;
+            font-size: 1.1em;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+            border-radius: 15px;
+        }
+        
+        .eco-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 0.9em;
+            margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(56, 161, 105, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="main-page">
+            <h1>🌱 ეკო - ნარჩენების მართვა</h1>
+            <p class="subtitle">გარემოს დაცვის ინიციატივა სუფთა მომავლისთვის</p>
+            
+            <div class="button-container">
+                <button class="waste-button" onclick="showDetails('plasticine')">
+                    <span class="icon">🎨</span>
+                    <span>პლასტელინი</span>
+                </button>
+                <button class="waste-button" onclick="showDetails('paper')">
+                    <span class="icon">📄</span>
+                    <span>მაკულატურა</span>
+                </button>
+                <button class="waste-button" onclick="showDetails('plastic')">
+                    <span class="icon">🔷</span>
+                    <span>პლასტმასი</span>
+                </button>
+                <button class="waste-button" onclick="showDetails('cellophane')">
+                    <span class="icon">🛍️</span>
+                    <span>ცელოფანი</span>
+                </button>
+                <button class="waste-button" onclick="showDetails('metal-wood')">
+                    <span class="icon">🔨</span>
+                    <span>რკინა და ხე</span>
+                </button>
+            </div>
+            
+            <button class="stats-button" onclick="showStats()">
+                📊 სტატისტიკა
+            </button>
+            
+            <div class="footer-text">
+                <p>ჩვენი მისიაა ნარჩენების ეფექტური მართვა და გადამუშავება</p>
+                <span class="eco-badge">♻️ მწვანე მომავალი</span>
+            </div>
+        </div>
+        
+        <div id="details-page">
+            <button class="back-button" onclick="showMain()">← უკან მთავარ გვერდზე</button>
+            <div id="detail-content"></div>
+        </div>
+        
+        <div id="stats-page">
+            <button class="back-button" onclick="showMain()">← უკან მთავარ გვერდზე</button>
+            <div class="chart-container">
+                <h2>📊 ნარჩენების სტატისტიკა</h2>
+                <canvas id="wasteChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const wasteData = {
+            plasticine: {
+                title: '🎨 პლასტელინი',
+                amount: '15-20 კგ',
+                avgAmount: 17.5,
+                method: 'მიმდინარე პერიოდში საერთო დასუფთავების წესით ხდება ნარჩენის მოგროვება და ადგილობრივი დასუფთავების სამსახურის მიერ გატანა'
+            },
+            paper: {
+                title: '📄 მაკულატურა',
+                amount: '700-1000 კგ',
+                avgAmount: 850,
+                method: 'მიმდინარე პერიოდში საერთო დასუფთავების წესით ხდება ნარჩენის მოგროვება და ადგილობრივი დასუფთავების სამსახურის მიერ გატანა'
+            },
+            plastic: {
+                title: '🔷 პლასტმასი',
+                amount: '2000 კგ',
+                avgAmount: 2000,
+                method: 'მიმდინარე პერიოდში საერთო დასუფთავების წესით ხდება ნარჩენის მოგროვება და ადგილობრივი დასუფთავების სამსახურის მიერ გატანა'
+            },
+            cellophane: {
+                title: '🛍️ ცელოფანი',
+                amount: '300 კგ',
+                avgAmount: 300,
+                method: 'მიმდინარე პერიოდში საერთო დასუფთავების წესით ხდება ნარჩენის მოგროვება და ადგილობრივი დასუფთავების სამსახურის მიერ გატანა'
+            },
+            'metal-wood': {
+                title: '🔨 რკინის და ხის მასალა',
+                amount: '4000-5000 კგ',
+                avgAmount: 4500,
+                method: 'მიმდინარე პერიოდში საერთო დასუფთავების წესით ხდება ნარჩენის მოგროვება და ადგილობრივი დასუფთავების სამსახურის მიერ გატანა'
+            }
+        };
+        
+        let chartInstance = null;
+        
+        function showDetails(type) {
+            const data = wasteData[type];
+            document.getElementById('main-page').style.display = 'none';
+            document.getElementById('details-page').style.display = 'block';
+            
+            document.getElementById('detail-content').innerHTML = `
+                <div class="detail-content">
+                    <h2>${data.title}</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>დასახელება</th>
+                                <th>ინფორმაცია</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="table-label">ნარჩენის ტიპი</td>
+                                <td>${data.title}</td>
+                            </tr>
+                            <tr>
+                                <td class="table-label">რაოდენობა</td>
+                                <td style="font-size: 1.2em; font-weight: 600;">${data.amount}</td>
+                            </tr>
+                            <tr>
+                                <td class="table-label">გადამუშავების წესი</td>
+                                <td style="line-height: 1.6;">${data.method}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+        
+        function showMain() {
+            document.getElementById('main-page').style.display = 'block';
+            document.getElementById('details-page').style.display = 'none';
+            document.getElementById('stats-page').style.display = 'none';
+        }
+        
+        function showStats() {
+            document.getElementById('main-page').style.display = 'none';
+            document.getElementById('details-page').style.display = 'none';
+            document.getElementById('stats-page').style.display = 'block';
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+            
+            const ctx = document.getElementById('wasteChart').getContext('2d');
+            
+            const labels = [];
+            const data = [];
+            const colors = [
+                'rgba(255, 107, 107, 0.8)',
+                'rgba(78, 205, 196, 0.8)',
+                'rgba(247, 183, 49, 0.8)',
+                'rgba(162, 155, 254, 0.8)',
+                'rgba(253, 121, 168, 0.8)'
+            ];
+            
+            Object.values(wasteData).forEach(item => {
+                labels.push(item.title);
+                data.push(item.avgAmount);
+            });
+            
+            chartInstance = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: colors,
+                        borderColor: 'white',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                font: {
+                                    size: 14,
+                                    family: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif"
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return label + ': ' + value + ' კგ (' + percentage + '%)';
+                                }
+                            }
+                        },
+                        datalabels: {
+                            color: 'white',
+                            font: {
+                                weight: 'bold',
+                                size: 16
+                            },
+                            formatter: function(value, context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((value / total) * 100).toFixed(1);
+                                return percentage + '%';
+                            }
+                        }
+                    }
+                },
+                plugins: [{
+                    id: 'textCenter',
+                    beforeDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        const data = chart.data.datasets[0].data;
+                        const total = data.reduce((a, b) => a + b, 0);
+                        
+                        chart.data.datasets[0].data.forEach((value, index) => {
+                            const meta = chart.getDatasetMeta(0);
+                            const arc = meta.data[index];
+                            const percentage = ((value / total) * 100).toFixed(1);
+                            
+                            ctx.save();
+                            ctx.font = 'bold 16px Segoe UI';
+                            ctx.fillStyle = 'white';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            
+                            const midAngle = (arc.startAngle + arc.endAngle) / 2;
+                            const x = arc.x + Math.cos(midAngle) * (arc.outerRadius * 0.7);
+                            const y = arc.y + Math.sin(midAngle) * (arc.outerRadius * 0.7);
+                            
+                            ctx.fillText(percentage + '%', x, y);
+                            ctx.restore();
+                        });
+                    }
+                }]
+            });
+        }
+    </script>
+</body>
+</html>
